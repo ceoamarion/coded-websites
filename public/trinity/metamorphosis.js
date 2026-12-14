@@ -74,7 +74,7 @@ function createMetamorphosis(){
     renderer.render(scene,camera);
   }
   function updateLoop(){last=0;if(reduced.matches)progress=1;renderer.setAnimationLoop(!paused&&!reduced.matches&&visible&&!document.hidden?render:null);render();}
-  function resize(){const {width,height}=host.getBoundingClientRect();if(!width||!height)return;renderer.setSize(width,height);camera.aspect=width/height;camera.position.z=Math.max(9.4,8.2/camera.aspect);camera.updateProjectionMatrix();render();}
+  function resize(){const {width,height}=host.getBoundingClientRect();if(!width||!height)return;renderer.setSize(width,height);camera.aspect=width/height;camera.position.z=Math.max(9.4,9.6/camera.aspect);camera.updateProjectionMatrix();render();}
   new ResizeObserver(resize).observe(host);resize();
   stage.addEventListener('pointermove',e=>{if(reduced.matches||paused||e.pointerType==='touch')return;const r=stage.getBoundingClientRect();target.set((e.clientX-r.left)/r.width*2-1,(e.clientY-r.top)/r.height*2-1);});
   stage.addEventListener('pointerleave',()=>target.set(0,0));
