@@ -1,0 +1,1 @@
+import React from 'react';import{createRoot}from'react-dom/client';import {Home,RSVP,CheckIn} from './app/ui';import './app/globals.css';const App=location.pathname.includes('/rsvp')?RSVP:location.pathname.includes('/check-in')?CheckIn:Home;createRoot(document.getElementById('root')!).render(<App/>);

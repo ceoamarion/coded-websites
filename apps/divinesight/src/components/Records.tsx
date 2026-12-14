@@ -1,0 +1,4 @@
+"use client";
+import { useState } from 'react';
+import { loadAllSessions, deleteSession } from '@/data/sessionStorage';
+export default function Records(){const [sessions,setSessions]=useState(()=>loadAllSessions());return <section className="review-content"><p className="eyebrow">THIS TAB ONLY</p><h1>Demo session records</h1><p>Only simulated sessions you create here appear below. No personal recordings or cloud database are connected.</p>{sessions.length===0?<p>Start the demo tour, stop it, and save the summary to see a record here.</p>:sessions.map(s=><article className="review-record" key={s.id}><h2>{Math.round(s.durationSec)} second demo</h2><p>{new Date(s.startedAt).toLocaleString()}</p><p>Best displayed state: {s.bestState.stateId.replaceAll('_',' ')}</p><button onClick={()=>{deleteSession(s.id);setSessions(loadAllSessions());}}>Delete this demo record</button></article>)}</section>}

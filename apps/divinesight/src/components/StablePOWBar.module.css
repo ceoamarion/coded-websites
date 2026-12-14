@@ -1,0 +1,258 @@
+/**
+ * Stable POW Bar Styles
+ * 
+ * NOTE: This bar is positioned WITHIN the Experience container,
+ * not fixed to the viewport, so it doesn't overlap the global Navigation.
+ */
+
+.container {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.5rem 1.5rem;
+    background: rgba(0, 0, 0, 0.75);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    transition: all 0.3s ease;
+}
+
+.container.stale {
+    border-bottom-color: rgba(249, 115, 22, 0.3);
+}
+
+.container.disconnected {
+    opacity: 0.6;
+}
+
+/* Connection Indicator */
+.connectionIndicator {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.3rem 0.75rem;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 9999px;
+    font-size: 0.7rem;
+    font-weight: 600;
+}
+
+.connectionDot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+
+    0%,
+    100% {
+        opacity: 1;
+    }
+
+    50% {
+        opacity: 0.5;
+    }
+}
+
+.connectionLabel {
+    color: rgba(255, 255, 255, 0.8);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+/* Connection State Colors */
+.connectionIndicator.connected {
+    border-color: rgba(34, 197, 94, 0.4);
+}
+
+.connectionIndicator.connected .connectionDot {
+    background: #22c55e;
+}
+
+.connectionIndicator.degraded {
+    border-color: rgba(234, 179, 8, 0.4);
+}
+
+.connectionIndicator.degraded .connectionDot {
+    background: #eab308;
+}
+
+.connectionIndicator.stale {
+    border-color: rgba(249, 115, 22, 0.4);
+}
+
+.connectionIndicator.stale .connectionDot {
+    background: #f97316;
+}
+
+.connectionIndicator.connecting {
+    border-color: rgba(59, 130, 246, 0.4);
+}
+
+.connectionIndicator.connecting .connectionDot {
+    background: #3b82f6;
+}
+
+.connectionIndicator.disconnected {
+    border-color: rgba(100, 116, 139, 0.4);
+}
+
+.connectionIndicator.disconnected .connectionDot {
+    background: #64748b;
+    animation: none;
+}
+
+/* ─── DEMO Badge ─── */
+.demoBadge {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.3rem 0.75rem;
+    background: rgba(124, 58, 237, 0.12);
+    border: 1px solid rgba(124, 58, 237, 0.35);
+    border-radius: 9999px;
+    font-size: 0.7rem;
+    font-weight: 600;
+}
+
+.demoDot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #7c3aed;
+    box-shadow: 0 0 6px rgba(124, 58, 237, 0.8);
+    animation: demoPulse 1.8s ease-in-out infinite;
+}
+
+@keyframes demoPulse {
+
+    0%,
+    100% {
+        opacity: 1;
+        box-shadow: 0 0 5px rgba(124, 58, 237, 0.7);
+    }
+
+    50% {
+        opacity: 0.6;
+        box-shadow: 0 0 12px rgba(124, 58, 237, 0.4);
+    }
+}
+
+.demoLabel {
+    color: #a78bfa;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+}
+
+/* POW Label */
+.powLabel {
+    font-size: 0.65rem;
+    font-weight: 700;
+    color: rgba(255, 255, 255, 0.5);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    min-width: 50px;
+}
+
+/* Band Items */
+.bandItem {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    flex: 1;
+    max-width: 140px;
+    transition: all 0.2s ease;
+}
+
+.bandItem.dominant {
+    transform: scale(1.02);
+}
+
+.bandItem.dominant .bandLabel {
+    color: rgba(255, 255, 255, 0.9);
+}
+
+.bandMeter {
+    flex: 1;
+    height: 6px;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 9999px;
+    overflow: hidden;
+}
+
+.bandFill {
+    height: 100%;
+    border-radius: 9999px;
+    transition: width 0.2s ease-out, opacity 0.3s ease;
+}
+
+.bandLabel {
+    font-size: 0.6rem;
+    color: rgba(255, 255, 255, 0.55);
+    min-width: 42px;
+    transition: color 0.2s ease;
+}
+
+.bandValue {
+    font-size: 0.75rem;
+    font-weight: 600;
+    font-family: 'SF Mono', 'Consolas', monospace;
+    min-width: 28px;
+    text-align: right;
+    transition: color 0.3s ease;
+}
+
+/* Stale Indicator */
+.staleIndicator {
+    font-size: 1rem;
+    margin-left: auto;
+}
+
+/* Disconnected Message */
+.disconnectedMessage {
+    margin-left: auto;
+    font-size: 0.7rem;
+    color: rgba(255, 255, 255, 0.4);
+    font-style: italic;
+}
+
+/* Responsive */
+@media (max-width: 900px) {
+    .container {
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        padding: 0.5rem 1rem;
+    }
+
+    .bandItem {
+        flex: 1 1 45%;
+        max-width: none;
+    }
+
+    .connectionIndicator {
+        order: -1;
+        width: 100%;
+        justify-content: center;
+    }
+}
+
+@media (max-width: 480px) {
+    .powLabel {
+        display: none;
+    }
+
+    .bandLabel {
+        display: none;
+    }
+
+    .bandItem {
+        flex: 1 1 30%;
+    }
+}

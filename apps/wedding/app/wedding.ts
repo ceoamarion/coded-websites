@@ -1,0 +1,1 @@
+export const wedding = { partner: "Jadore", start: "2027-02-13T16:00:00-05:00" as string | null, dateLabel: "February 13, 2027 · 4:00 PM ET", venue: "4648 Kingstree Hwy, Manning, SC 29102", photos: [] as string[] };
