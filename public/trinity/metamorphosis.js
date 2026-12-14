@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import butterflyMarkup from './assets/butterfly.svg?raw';
 
 const host=document.querySelector('#metamorphosis-canvas');
 const stage=document.querySelector('.metamorphosis-stage');
@@ -18,6 +19,50 @@ function createMetamorphosis(){
   const rim=new THREE.DirectionalLight(0xdfa2c6,3);rim.position.set(3,1,-2);scene.add(rim);
   const fill=new THREE.DirectionalLight(0xd7c2e5,1.8);fill.position.set(3,-1,4);scene.add(fill);
   const sculpture=new THREE.Group();sculpture.rotation.z=-0.13;scene.add(sculpture);
+  const garden=new THREE.Group();garden.rotation.x=.62;garden.scale.setScalar(.82);garden.position.set(-.2,-.1,-.55);sculpture.add(garden);
+  const flower=new THREE.Group();flower.position.y=.1;garden.add(flower);
+  function petalGeometry(length, width) {
+    const positions = [], colors = [], indices = [];
+    const rows = 48, columns = 24;
+    const root = new THREE.Color('#8b3c58'), tip = new THREE.Color('#f1c5a9');
+    for (let i=0; i<=rows; i++) {
+      const t=i/rows;
+      for (let j=0; j<=columns; j++) {
+        const u=j/columns*2-1;
+        const span=Math.pow(Math.sin(Math.PI*t),0.5);
+        positions.push(width*span*u, length*t,
+          0.26*Math.sin(Math.PI*t)-0.35*t*t*t+0.3*u*u*span);
+        const c=root.clone().lerp(tip, Math.min(1,0.18+t*0.78+Math.abs(u)*0.12));
+        colors.push(c.r,c.g,c.b);
+        if(i<rows&&j<columns){const a=i*(columns+1)+j,b=a+columns+1;indices.push(a,b,a+1,b,b+1,a+1);}
+      }
+    }
+    const geometry=new THREE.BufferGeometry();
+    geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+    geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+    geometry.setIndex(indices);geometry.computeVertexNormals();return geometry;
+  }
+  const material=new THREE.MeshPhysicalMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:0.38,metalness:0.08,clearcoat:0.45,clearcoatRoughness:0.35,sheen:1,sheenColor:new THREE.Color('#f5c1b4'),sheenRoughness:0.7});
+  const petals=[];
+  [[9,2.8,0.99,1.16],[7,2.28,0.85,0.87],[5,1.65,0.67,0.55],[4,1.07,0.43,0.25]].forEach(([count,length,width,angle],layer)=>{
+    const geometry=petalGeometry(length,width);
+    for(let i=0;i<count;i++){
+      const pivot=new THREE.Group();pivot.rotation.y=i/count*Math.PI*2+layer*0.43;
+      const mesh=new THREE.Mesh(geometry,material);
+      mesh.position.set(0,layer*0.07,0.12+layer*0.025);
+      mesh.rotation.z=Math.sin(i*7)*0.055;
+      pivot.add(mesh);flower.add(pivot);petals.push({mesh,angle,phase:i*0.9+layer});
+    }
+  });
+  const stemMaterial=new THREE.MeshStandardMaterial({color:'#6c6c56',metalness:0.38,roughness:0.46});
+  const curve=new THREE.CatmullRomCurve3([new THREE.Vector3(0,-2.2,0),new THREE.Vector3(-0.22,-1.4,0.12),new THREE.Vector3(0,-0.6,0),new THREE.Vector3(0,0.25,0)]);
+  garden.add(new THREE.Mesh(new THREE.TubeGeometry(curve,40,0.065,12,false),stemMaterial));
+  for(let i=0;i<2;i++){
+    const leaf=new THREE.Mesh(petalGeometry(1.4,0.36),new THREE.MeshStandardMaterial({color:i?'#626d51':'#7b8061',side:THREE.DoubleSide,roughness:0.5,metalness:0.15}));
+    leaf.position.set(-0.16,-1.2+i*0.35,0.06);leaf.rotation.set(0.25,i?2.5:0.5,i?-0.85:1.05);garden.add(leaf);
+  }
+
+
   const butterfly=new THREE.Group();sculpture.add(butterfly);
   const gold=new THREE.MeshStandardMaterial({color:'#b99270',roughness:0.4,metalness:0.65});
   const wingMaterial=new THREE.MeshPhysicalMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:0.48,metalness:0.2,sheen:1,sheenColor:new THREE.Color('#e9b1c0'),sheenRoughness:0.7,clearcoat:0.35});
@@ -58,32 +103,102 @@ function createMetamorphosis(){
     shell.add(new THREE.Mesh(new THREE.LatheGeometry(profile,40,0,Math.PI),shellMaterial));
     sculpture.add(shell);shells.push({shell,side});
   }
-  let time=0,last=0,visible=true,paused=false,progress=reduced.matches?1:0;
+  // The caterpillar follows the stem, then inches across the front petals.
+  const caterpillar=new THREE.Group();sculpture.add(caterpillar);
+  const segments=[],feet=[];
+  const green=new THREE.MeshStandardMaterial({color:'#a5ae7c',roughness:.55,metalness:.15});
+  const dark=new THREE.MeshStandardMaterial({color:'#3f3034',roughness:.5});
+  for(let i=0;i<9;i++){
+    const segment=new THREE.Mesh(new THREE.SphereGeometry(.115,16,12),green);
+    segment.scale.set(1,1,.86);caterpillar.add(segment);segments.push(segment);
+    if(i<7)for(const side of [-1,1]){
+      const foot=new THREE.Mesh(new THREE.SphereGeometry(.035,8,6),gold);
+      caterpillar.add(foot);feet.push({foot,index:i,side});
+    }
+  }
+  const face=new THREE.Group();segments[8].add(face);
+  for(const side of [-1,1]){
+    const eye=new THREE.Mesh(new THREE.SphereGeometry(.027,10,8),dark);eye.position.set(side*.052,.04,.091);face.add(eye);
+    face.add(tube([[side*.04,.07,.05],[side*.08,.2,.06]],.009));
+  }
+  const crawlPath=new THREE.CatmullRomCurve3([new THREE.Vector3(-.23,-1.9,.1),new THREE.Vector3(-.35,-1,.35),new THREE.Vector3(-.25,-.1,1.1),new THREE.Vector3(.3,.2,1.5),new THREE.Vector3(.85,.25,1.6)]);
+  const cocoonAnchor=new THREE.Vector3(.85,.2,1.6);
+  // A fine silk spiral wraps around the caterpillar before the chrysalis closes.
+  const silkMaterial=new THREE.MeshStandardMaterial({color:'#ecd8b6',transparent:true,opacity:0,roughness:.75});
+  const silkPoints=[];
+  for(let i=0;i<=400;i++){const t=i/400,a=t*Math.PI*24,r=.18*Math.sin(Math.PI*t)+.025;silkPoints.push(new THREE.Vector3(Math.cos(a)*r,(t-.5)*1.05,Math.sin(a)*r));}
+  const silk=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(silkPoints),400,.009,5,false),silkMaterial);silk.position.copy(cocoonAnchor);sculpture.add(silk);
+  const visitor=document.createElement('div');visitor.className='butterfly-visitor';visitor.setAttribute('aria-hidden','true');visitor.innerHTML=butterflyMarkup;document.body.appendChild(visitor);
+  let time=0,last=0,visible=true,paused=false,finished=false,visitTimer=null,flight=null,visitNumber=0;
   const pointer=new THREE.Vector2(),target=new THREE.Vector2();
   const smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
+  function queueVisit(){
+    clearTimeout(visitTimer);visitTimer=null;
+    if(!finished||paused||reduced.matches||document.hidden||flight)return;
+    visitTimer=setTimeout(startVisit,32000);
+  }
+  function startVisit(){
+    if(paused||reduced.matches||document.hidden)return;
+    const reverse=visitNumber++%2===1,w=window.innerWidth;
+    const from=reverse?w+130:-130,to=reverse?-130:w+130;
+    visitor.hidden=false;visitor.classList.add('is-flying');
+    const band=visitNumber%2?24:62;
+    flight=visitor.animate([
+      {transform:'translate('+from+'px,'+band+'vh) rotate(-18deg) scale(.8)',opacity:0},
+      {transform:'translate('+(from+(to-from)*.2)+'px,'+(band-7)+'vh) rotate(12deg) scale(.9)',opacity:.65,offset:.22},
+      {transform:'translate('+(from+(to-from)*.6)+'px,'+(band+5)+'vh) rotate(-10deg) scale(.85)',opacity:.65,offset:.6},
+      {transform:'translate('+to+'px,'+(band-10)+'vh) rotate(18deg) scale(.7)',opacity:0}
+    ],{duration:13000,easing:'linear',fill:'forwards'});
+    flight.onfinish=()=>{flight.cancel();flight=null;visitor.hidden=true;visitor.classList.remove('is-flying');queueVisit();};
+  }
+  function stopVisit(){clearTimeout(visitTimer);visitTimer=null;if(flight){flight.cancel();flight=null;}visitor.hidden=true;visitor.classList.remove('is-flying');}
   function render(now=0){
     const delta=last&&now>=last?Math.min((now-last)/1000,.05):0;last=now;
-    if(!paused&&!reduced.matches){time+=delta;progress=Math.min(1,progress+delta/7);pointer.lerp(target,.035);}
-    const emerge=smooth((progress-.13)/.57),unfold=smooth((progress-.3)/.65);
-    shellMaterial.opacity=1-smooth((progress-.25)/.4);
-    for(const {shell,side} of shells){shell.visible=shellMaterial.opacity>.001;shell.position.set(side*emerge*.95,-emerge*.65,-.15);shell.rotation.z=-side*emerge*.5;}
-    butterfly.visible=progress>.15;butterfly.scale.setScalar(.54+.46*emerge);butterfly.position.y=-.15+.3*emerge;
-    for(const {hinge,side}of wings)hinge.rotation.y=side*(1.5*(1-unfold)+.13+Math.sin(time*1.1)*.075*unfold);
-    sculpture.rotation.y=-.12+pointer.x*.22;sculpture.rotation.x=.08+pointer.y*.1;
-    sculpture.position.y=Math.sin(time*.65)*.065*emerge;key.position.x=-3+pointer.x*3;
-    renderer.render(scene,camera);
+    if(!paused&&!reduced.matches){time+=delta;pointer.lerp(target,.035);}
+    const t=reduced.matches?21:time;
+    const open=1-Math.pow(1-Math.min(t/4.5,1),3);
+    for(const p of petals)p.mesh.rotation.x=.09+(p.angle-.09)*open+Math.sin(t*.6+p.phase)*.012*open;
+    garden.rotation.y=.28;
+    const crawl=smooth((t-5)/7);
+    caterpillar.visible=t>=5&&t<15;
+    const wrap=smooth((t-12)/2.8);
+    for(let i=0;i<segments.length;i++){
+      const u=Math.max(0,Math.min(1,crawl-(8-i)*.025));
+      const point=crawlPath.getPoint(u);
+      point.z+=Math.sin(t*7-i*.65)*.045*(1-wrap);
+      point.lerp(new THREE.Vector3(cocoonAnchor.x+Math.sin(i*.35)*.06,cocoonAnchor.y+(i-4)*.095,cocoonAnchor.z),wrap);
+      segments[i].position.copy(point);segments[i].scale.setScalar((.78+Math.sin(i/8*Math.PI)*.22)*(1-smooth((t-14)/1.2)));
+    }
+    for(const {foot,index,side}of feet){foot.position.copy(segments[index].position);foot.position.x+=side*.1;foot.position.y-=.065;foot.position.z+=.03+Math.sin(t*9-index)*.02;}
+    const emerge=smooth((t-17)/3),unfold=smooth((t-18)/3.5),depart=smooth((t-22)/4.5);
+    silk.visible=t>=12&&t<20;silkMaterial.opacity=smooth((t-12)/1.8)*(1-emerge)*.85;silk.geometry.setDrawRange(0,Math.floor(silk.geometry.index.count*wrap/3)*3);
+    shellMaterial.opacity=smooth((t-13)/2)*(1-smooth((t-18)/2));
+    for(const {shell,side}of shells){shell.visible=t>=13&&t<20;shell.scale.setScalar(.35);shell.position.copy(cocoonAnchor);shell.position.x+=side*emerge*.35;shell.position.y-=emerge*.2;shell.rotation.z=-side*emerge*.5;}
+    butterfly.visible=(t>=17&&t<27)||reduced.matches;
+    butterfly.scale.setScalar((.21+.24*emerge)*(1-depart*.35));
+    butterfly.position.copy(cocoonAnchor);butterfly.position.x+=depart*6;butterfly.position.y+=emerge*.18+depart*4+Math.sin(t*8)*.06*depart;butterfly.position.z+=emerge*.2+depart*1.2;
+    butterfly.rotation.z=-depart*.6;butterfly.rotation.y=depart*.45;
+    for(const {hinge,side}of wings)hinge.rotation.y=side*(1.5*(1-unfold)+.13+(depart?(.5+.5*Math.sin(t*12))*.9:Math.sin(t*1.8)*.07)*unfold);
+    sculpture.rotation.y=-.12+pointer.x*.12;sculpture.rotation.x=pointer.y*.06;key.position.x=-3+pointer.x*3;
+    if(t>=27&&!finished&&!reduced.matches){finished=true;queueVisit();}
+    if(visible)renderer.render(scene,camera);
   }
-  function updateLoop(){last=0;if(reduced.matches)progress=1;renderer.setAnimationLoop(!paused&&!reduced.matches&&visible&&!document.hidden?render:null);render();}
+  function updateLoop(){
+    last=0;renderer.setAnimationLoop(!paused&&!reduced.matches&&visible&&!document.hidden?render:null);
+    if(paused||document.hidden){clearTimeout(visitTimer);visitTimer=null;flight?.pause();visitor.classList.add('is-paused');}
+    else{visitor.classList.remove('is-paused');if(flight)flight.play();else queueVisit();}
+    if(reduced.matches)stopVisit();render();
+  }
   function resize(){const {width,height}=host.getBoundingClientRect();if(!width||!height)return;renderer.setSize(width,height);camera.aspect=width/height;camera.position.z=Math.max(9.4,9.6/camera.aspect);camera.updateProjectionMatrix();render();}
   new ResizeObserver(resize).observe(host);resize();
   stage.addEventListener('pointermove',e=>{if(reduced.matches||paused||e.pointerType==='touch')return;const r=stage.getBoundingClientRect();target.set((e.clientX-r.left)/r.width*2-1,(e.clientY-r.top)/r.height*2-1);});
   stage.addEventListener('pointerleave',()=>target.set(0,0));
   pause.addEventListener('click',()=>{paused=!paused;pause.textContent=paused?'Resume motion':'Pause motion';pause.setAttribute('aria-pressed',String(paused));updateLoop();});
-  replay.addEventListener('click',()=>{progress=0;time=0;paused=false;pause.textContent='Pause motion';pause.setAttribute('aria-pressed','false');updateLoop();});
+  replay.addEventListener('click',()=>{stopVisit();finished=false;time=0;paused=false;pause.textContent='Pause motion';pause.setAttribute('aria-pressed','false');updateLoop();});
   function preference(){pause.disabled=reduced.matches;replay.disabled=reduced.matches;pause.textContent=reduced.matches?'Motion reduced':paused?'Resume motion':'Pause motion';updateLoop();}
   reduced.addEventListener('change',preference);document.addEventListener('visibilitychange',updateLoop);
   new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;updateLoop();},{threshold:.01}).observe(stage);
-  renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();renderer.setAnimationLoop(null);stage.classList.remove('is-rendered');pause.hidden=true;replay.hidden=true;});
-  preference();stage.classList.add('is-rendered');
+  renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();renderer.setAnimationLoop(null);stopVisit();stage.classList.remove('is-rendered');pause.hidden=true;replay.hidden=true;});
+  visitor.hidden=true;preference();stage.classList.add('is-rendered');
 }
 try{createMetamorphosis()}catch{pause.hidden=true;replay.hidden=true;}
